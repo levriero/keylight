@@ -1,5 +1,4 @@
-// Command keylight provides a keyboard-driven terminal controller for one
-// Elgato Key Light on the local network.
+// Command keylight controls an Elgato Key Light from the terminal.
 package main
 
 import (

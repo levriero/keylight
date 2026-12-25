@@ -1,5 +1,4 @@
-// Package tui provides a Bubble Tea interface for controlling one Key Light.
-// It serialises device operations and keeps confirmed state separate from edits.
+// Package tui provides Keylight’s terminal interface.
 package tui
 
 import (
@@ -37,9 +36,8 @@ type result struct {
 
 type editWindowElapsed struct{}
 
-// Model is the terminal interface state. Use New to construct a Model.
-// Its methods must be called serially by the Bubble Tea event loop; returned
-// commands perform device I/O without modifying the model.
+// Model holds the terminal interface state. Use [New] to initialise it.
+// Call its methods serially from the Bubble Tea event loop.
 type Model struct {
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -63,10 +61,9 @@ type Model struct {
 	width, height       int
 }
 
-// New creates a model that reads and writes d using ctx. The device must return
-// complete, validated states. The target is a display label, not an address to
-// dial. The caller must supply a non-nil cancel function that cancels ctx;
-// the model calls it on quit to cancel in-flight work and discard queued edits.
+// New creates a model for device d. The device must return complete,
+// validated states. The model displays target and calls cancel on quit.
+// Supply a non-nil cancel function that cancels ctx.
 func New(ctx context.Context, cancel context.CancelFunc, d device, target string) *Model {
 	return &Model{ctx: ctx, cancel: cancel, device: d, target: target, width: 80, height: 24}
 }
@@ -76,8 +73,7 @@ func (m *Model) Init() tea.Cmd {
 	return m.start(reading)
 }
 
-// Update handles terminal events and command results, scheduling device work
-// without performing network I/O in the event loop.
+// Update handles terminal events and device responses.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.quitting || m.ctx.Err() != nil {
 		return m, nil

@@ -1,4 +1,4 @@
-// Package light controls a single Elgato Key Light over its local HTTP API.
+// Package light controls an Elgato Key Light over its local HTTP API.
 package light
 
 import (
@@ -25,9 +25,9 @@ const (
 	maxResponse = 16 * 1024
 )
 
-// State is a complete light state. Brightness is a percentage from 0 to 100;
-// Mired is the colour temperature in reciprocal megakelvin, from MinMired to
-// MaxMired. Brightness and temperature are retained when the light is off.
+// State holds the light’s settings. Brightness is a percentage (0–100).
+// Mired is the colour temperature in reciprocal megakelvin, from [MinMired]
+// to [MaxMired]. Both settings persist while the light is off.
 type State struct {
 	On         bool
 	Brightness int
@@ -52,10 +52,8 @@ func clamp(n, low, high int) int {
 	return min(max(n, low), high)
 }
 
-// Patch is a partial update using the same units as State. A nil field is
-// unchanged; a non-nil field sets the value, including false or zero.
-// The zero value represents no changes. Callers must not modify pointed-to
-// values while the patch is in use.
+// Patch updates selected fields of a [State]. Nil fields are unchanged.
+// Callers must not modify pointed-to values while the patch is in use.
 type Patch struct {
 	On         *bool
 	Brightness *int
@@ -103,20 +101,18 @@ type envelope struct {
 	Lights []wireLight `json:"lights"`
 }
 
-// Client communicates with one light. Use New to construct a Client;
-// its zero value is not ready for use. A Client is safe for concurrent use,
-// but callers must serialise operations when their ordering matters.
+// Client controls one light. Construct it with [New]. Concurrent use
+// is safe, but callers must serialise requests when order matters.
 type Client struct {
 	address  string
 	endpoint string
 	http     *http.Client
 }
 
-// New creates a client for a hostname or IP address with an optional port.
-// The default port is 9123. IPv6 addresses with a port must be bracketed.
-// New validates the target without contacting it. Requests use plain HTTP,
-// ignore proxy environment variables, refuse redirects and time out after
-// three seconds each.
+// New creates a client for a hostname or IP address without contacting the light.
+// The port defaults to 9123. Bracket IPv6 addresses when specifying a port.
+// Requests use plain HTTP, bypass proxies and refuse redirects.
+// The client timeout applies to each request separately.
 func New(target string) (*Client, error) {
 	address, err := parseTarget(target)
 	if err != nil {
@@ -217,15 +213,14 @@ func (c *Client) Read(ctx context.Context) (State, error) {
 	return s, nil
 }
 
-// ErrConfirmationFailed means the light accepted the write but the subsequent
-// read failed. Wait for a manual refresh before accepting further edits.
+// ErrConfirmationFailed means the light accepted an update but the
+// subsequent read failed.
 var ErrConfirmationFailed = errors.New("confirm write")
 
-// Write validates and sends only the fields set in p, then returns the state
-// reported by the light. An empty patch is an error. If a successful response
-// lacks a valid complete state, Write performs a Read to confirm the result.
-// An error does not guarantee that the light has not applied the update;
-// callers should reconcile the state before retrying.
+// Write sends a non-empty patch and returns the confirmed settings.
+// It may make one additional request to confirm the settings. If that
+// read fails, the error wraps [ErrConfirmationFailed].
+// The light may apply an update even if Write returns an error.
 func (c *Client) Write(ctx context.Context, p Patch) (State, error) {
 	if p == (Patch{}) {
 		return State{}, errors.New("write: no fields to change")
