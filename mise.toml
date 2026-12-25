@@ -1,2 +1,16 @@
 [tools]
 go = "1.27.4"
+
+[tasks.check]
+description = "Check Go formatting, build, test with race detection and vet"
+run = '''
+set -e
+files=$(gofmt -l .)
+if [ -n "$files" ]; then
+    printf 'Run gofmt -w on these files:\n%s\n' "$files"
+    exit 1
+fi
+go build ./...
+go test -race ./...
+go vet ./...
+'''

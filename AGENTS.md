@@ -18,7 +18,7 @@ Keylight is a Go terminal app for controlling an Elgato Key Light over a local n
 
 ## Verification
 
-Use the Go version specified in `go.mod` or later. Format changed Go files with `gofmt -w`, then run from the repository root:
+Use the Go version specified in `go.mod` or later. Format changed Go files with `gofmt -w`, then run `mise run check` from the repository root. Without mise, check that `gofmt -l .` prints nothing, then run:
 
 ```sh
 go build ./...

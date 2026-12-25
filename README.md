@@ -44,9 +44,12 @@ The light's API is **unencrypted and unauthenticated**. Use it only on a trusted
 
 The code is split between `internal/light` (HTTP API and temperature conversion) and `internal/tui` (Bubble Tea model and rendering). Tests use local HTTP servers and a fake device, so no physical light is required.
 
-Format changes with `gofmt`, then run:
+Run `mise run check` from the repository root to check formatting, build, run tests with race detection and vet the code. If formatting fails, run `gofmt -w` on the listed files.
+
+Without mise, check that `gofmt -l .` prints nothing, then run:
 
 ```sh
+go build ./...
 go test -race ./...
 go vet ./...
 ```
