@@ -270,6 +270,35 @@ func TestQuitBeforeScheduledWriteStarts(t *testing.T) {
 	}
 }
 
+func TestCompactRefreshFailure(t *testing.T) {
+	m, d := newTestModel(t)
+	update(m, tea.WindowSizeMsg{Width: 34, Height: 9})
+	d.readErr = errors.New("connection refused")
+	deliver(t, m, m.Init())
+	hasView(t, m, "Unknown", "Check host/network. r to retry.")
+}
+
+func TestCompactRecoveryNotice(t *testing.T) {
+	for _, failed := range []bool{false, true} {
+		m, d := newTestModel(t)
+		deliver(t, m, m.Init())
+		update(m, tea.WindowSizeMsg{Width: 34, Height: 9})
+		d.writeErr = context.DeadlineExceeded
+		press(m, tea.KeySpace)
+		read := deliver(t, m, update(m, editWindowElapsed{}))
+		hasView(t, m, "Edits discarded")
+		if failed {
+			d.readErr = errors.New("offline")
+		}
+		deliver(t, m, read)
+		if failed {
+			hasView(t, m, "Stale", "r to retry")
+		} else {
+			hasView(t, m, "Ready", "Check the reported settings")
+		}
+	}
+}
+
 func TestHelpAndResize(t *testing.T) {
 	m, d := newTestModel(t)
 	d.readErr = fmt.Errorf("server said %s", "\x1b[31m")

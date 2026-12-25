@@ -64,7 +64,7 @@ func (m *Model) View() tea.View {
 		}
 		lines = append(lines, "  Power: "+power, brightnessMark+"Brightness: "+brightness, tempMark+"Temperature: "+temp)
 		if m.notice != "" {
-			lines = append(lines, wrap(ascii(m.notice), m.width, min(4, m.height-len(lines)-2))...)
+			lines = append(lines, m.noticeLines(min(4, m.height-len(lines)-2))...)
 		}
 		lines = append(lines, "", "r refresh   ? help   q quit")
 		if m.height > len(lines) {
@@ -82,6 +82,24 @@ func (m *Model) View() tea.View {
 	view := tea.NewView(strings.Join(lines, "\n"))
 	view.AltScreen = true
 	return view
+}
+
+func (m *Model) noticeLines(rows int) []string {
+	text := ascii(m.notice)
+	lines := wrap(text, m.width, rows+1)
+	if len(lines) <= rows {
+		return lines
+	}
+	var summary string
+	switch {
+	case m.active == recovering:
+		summary = "Checking light. Edits discarded."
+	case !m.fresh:
+		summary = "Check host/network. r to retry."
+	default:
+		summary = "Check the reported settings."
+	}
+	return append([]string{summary}, wrap(text, m.width, rows-1)...)
 }
 
 func powerLabel(on bool) string {
