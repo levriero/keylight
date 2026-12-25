@@ -217,6 +217,10 @@ func (c *Client) Read(ctx context.Context) (State, error) {
 	return s, nil
 }
 
+// ErrConfirmationFailed means the light accepted the write but the subsequent
+// read failed. Wait for a manual refresh before accepting further edits.
+var ErrConfirmationFailed = errors.New("confirm write")
+
 // Write validates and sends only the fields set in p, then returns the state
 // reported by the light. An empty patch is an error. If a successful response
 // lacks a valid complete state, Write performs a Read to confirm the result.
@@ -250,7 +254,7 @@ func (c *Client) Write(ctx context.Context, p Patch) (State, error) {
 	}
 	s, err := c.Read(ctx)
 	if err != nil {
-		return State{}, fmt.Errorf("confirm write: %w", err)
+		return State{}, fmt.Errorf("%w: %w", ErrConfirmationFailed, err)
 	}
 	return s, nil
 }
