@@ -37,10 +37,10 @@ func (m *Model) View() tea.View {
 		case m.windowOpen && m.queued != (light.Patch{}):
 			status = "Changes pending"
 		}
-		lines = []string{
-			"KEYLIGHT  |  " + status,
-			"Target: " + m.target,
-			"",
+		lines = []string{"KEYLIGHT  |  " + status}
+		compactHelp := m.help && m.height < 12
+		if !compactHelp {
+			lines = append(lines, "Target: "+m.target, "")
 		}
 		power, brightness, temp := "--", "--", "--"
 		if m.haveState {
@@ -63,16 +63,22 @@ func (m *Model) View() tea.View {
 			brightnessMark, tempMark = tempMark, brightnessMark
 		}
 		lines = append(lines, "  Power: "+power, brightnessMark+"Brightness: "+brightness, tempMark+"Temperature: "+temp)
-		if m.notice != "" {
-			lines = append(lines, m.noticeLines(min(4, m.height-len(lines)-2))...)
+		footer := []string{"r refresh   ? help   q quit"}
+		if m.help {
+			footer[0] = "r refresh   ? help   q/Ctrl-C quit"
+			footer = append(footer, "Space toggles power", "Up/down or k/j selects", "Left/right or h/l adjusts")
 		}
-		lines = append(lines, "", "r refresh   ? help   q quit")
-		if m.height > len(lines) {
-			if m.help {
-				lines = append(lines, wrap("Space toggles power. Up/down or k/j selects. Left/right or h/l adjusts. Pending values follow ->.", m.width, m.height-len(lines))...)
-			} else {
-				lines = append(lines, "Space power   Arrows adjust")
-			}
+		if !compactHelp {
+			footer = append([]string{""}, footer...)
+		}
+		if m.notice != "" {
+			lines = append(lines, m.noticeLines(min(4, m.height-len(lines)-len(footer)))...)
+		}
+		lines = append(lines, footer...)
+		if m.height > len(lines) && m.help {
+			lines = append(lines, "Pending values follow ->.")
+		} else if m.height > len(lines) {
+			lines = append(lines, "Space power   Arrows adjust")
 		}
 	}
 	lines = lines[:min(len(lines), max(0, m.height))]

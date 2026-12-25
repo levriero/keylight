@@ -316,6 +316,11 @@ func TestCompactRefreshFailure(t *testing.T) {
 	d.readErr = errors.New("connection refused")
 	deliver(t, m, m.Init())
 	hasView(t, m, "Unknown", "Check host/network. r to retry.")
+	press(m, '?')
+	hasView(t, m, "r to retry", "r refresh", "? help", "q/Ctrl-C quit", "Space toggles power",
+		"Up/down or k/j selects", "Left/right or h/l adjusts")
+	press(m, '?')
+	hasView(t, m, "Target:", "r to retry")
 }
 
 func TestCompactRecoveryNotice(t *testing.T) {
