@@ -30,6 +30,8 @@ An arrow such as `20% -> 25%` shows a change waiting to be confirmed. You can ad
 
 Keylight does not refresh in the background. Press **r** if you change settings from another controller or need to reconnect. After a failed update, Keylight discards pending edits and tries to read the light again. If the settings are marked stale, press **r** to refresh them before making more changes. A timed-out update may still reach the light, so refresh again if the result looks wrong.
 
+If the light accepts an update without reporting complete settings, Keylight reads them back once. If that read fails, press **r** to refresh.
+
 Quitting discards unsent edits and cancels active requests, but cannot undo a change the light has already received.
 
 ## Compatibility and safety

@@ -165,6 +165,9 @@ func TestWriteFailure(t *testing.T) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		})
 		_, err := c.Write(t.Context(), Patch{On: new(true)})
+		if errors.Is(err, ErrConfirmationFailed) != (code == http.StatusNoContent) {
+			t.Errorf("wrong confirmation failure classification for HTTP %d: %v", code, err)
+		}
 		want := "write: HTTP 403"
 		if code == http.StatusNoContent {
 			want = "confirm write: read: HTTP 503"

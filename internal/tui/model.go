@@ -4,6 +4,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -221,6 +222,10 @@ func (m *Model) finish(msg result) tea.Cmd {
 		case writing:
 			m.notice = fmt.Sprintf("Write not confirmed: %v. Pending edits discarded.", msg.err)
 			m.queued, m.refreshQueued = light.Patch{}, false
+			if errors.Is(msg.err, light.ErrConfirmationFailed) {
+				m.notice += " Press r to retry."
+				return nil
+			}
 			return m.start(recovering)
 		case recovering:
 			m.notice += fmt.Sprintf(" Refresh failed: %v. Press r to retry.", msg.err)

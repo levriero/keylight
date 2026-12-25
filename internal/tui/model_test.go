@@ -198,6 +198,46 @@ func TestTimeoutReconcilesWithoutReplaying(t *testing.T) {
 	}
 }
 
+func TestFailedWriteReadback(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		err   error
+		reads int
+	}{
+		{"timeout then failed refresh", context.DeadlineExceeded, 2},
+		{"failed confirmation inside write", fmt.Errorf("%w: offline", light.ErrConfirmationFailed), 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, d := newTestModel(t)
+			deliver(t, m, m.Init())
+			d.writeErr, d.readErr = tc.err, errors.New("offline")
+			press(m, tea.KeySpace)
+			write := update(m, editWindowElapsed{})
+			press(m, 'l')
+			press(m, 'r')
+			next := deliver(t, m, write)
+			if tc.reads == 2 {
+				next = deliver(t, m, next)
+			}
+			if next != nil || d.reads != tc.reads {
+				t.Fatal("unexpected automatic retry")
+			}
+			hasView(t, m, "Stale", "Pending edits discarded", "Press r")
+			if press(m, 'l') != nil || press(m, tea.KeySpace) != nil {
+				t.Fatal("accepted edits while stale")
+			}
+			d.readErr = nil
+			if deliver(t, m, press(m, 'r')) != nil || len(d.patches) != 1 {
+				t.Fatal("replayed pending work after refresh")
+			}
+			hasView(t, m, "Ready", "Power: on", "Brightness: 20%")
+			if press(m, 'l') == nil {
+				t.Fatal("edits still blocked after refresh")
+			}
+		})
+	}
+}
+
 func TestReadFailureAndRecovery(t *testing.T) {
 	m, d := newTestModel(t)
 	d.readErr = errors.New("connection refused")
